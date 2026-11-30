@@ -31,6 +31,15 @@ android {
     }
 }
 
+// The APK carries the project name instead of the module name ("app").
+android.applicationVariants.all {
+    val suffix = if (buildType.name == "release") "" else "-${buildType.name}"
+    outputs.all {
+        (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
+            "${rootProject.name}$suffix.apk"
+    }
+}
+
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Voleybol Skorboard</string>
     <string name="new_match">Yeni Maç</string>
     <string name="team_a">Takım A</string>
     <string name="team_b">Takım B</string>

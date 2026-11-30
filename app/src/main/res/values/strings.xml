@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Volleyball Scoreboard</string>
+    <string name="app_name" translatable="false">volley-match-state</string>
     <string name="new_match">New Match</string>
     <string name="team_a">Team A</string>
     <string name="team_b">Team B</string>

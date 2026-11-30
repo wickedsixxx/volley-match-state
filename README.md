@@ -1,4 +1,4 @@
-# Voleybol Skorboard
+# volley-match-state
 
 Android için voleybol skorboard uygulaması (Kotlin, Jetpack Compose, Android 7.0+).
 
@@ -52,4 +52,4 @@ içindeki `sdk.dir` ile verilir.
 .\gradlew.bat testDebugUnitTest assembleDebug
 ```
 
-APK: `app/build/outputs/apk/debug/app-debug.apk` (debug imzalıdır, mağaza yayını için değildir).
+APK: `app/build/outputs/apk/debug/volley-match-state-debug.apk` (debug imzalıdır, mağaza yayını için değildir).
