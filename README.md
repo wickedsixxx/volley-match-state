@@ -1,0 +1,44 @@
+# Voleybol Skorboard
+
+Android için voleybol skorboard uygulaması (Kotlin, Jetpack Compose, Android 7.0+).
+
+## Özellikler
+
+- Takım adları, 3 veya 5 set üzerinden maç; setler 25, karar seti 15 sayı, 2 sayı farkla.
+- Skor paneline dokununca sayı eklenir, **Geri Al** ile son işlem geri alınır.
+- Servisteki takım ve servis atan bölge gösterilir.
+- Her takım için 5-1 veya 4-2 sistemine göre, sayılarla birlikte dönen saha içi diziliş.
+- Set sonunda skor ve set özeti; sonraki sette taraflar yer değiştirir.
+  Karar setinde 8. sayıda saha değişir.
+- Set sonuçları cihazda saklanır. Yarım kalan maç uygulama yeniden açılınca devam eder.
+- İsteğe bağlı oyuncu listesi (forma no ve pozisyon).
+
+## Oyuncu değişikliği kuralları
+
+| Kural | Uygulama |
+| --- | --- |
+| Takım başına sette en fazla 6 değişiklik | 7. değişiklik reddedilir |
+| 15.6.1: Başlangıç oyuncusu bir kez çıkar, bir kez ve yalnız kendi yerine döner | Zorunlu |
+| 15.6.2: Yedek bir kez girer, yalnız aynı başlangıç oyuncusuyla değişir | Zorunlu |
+| Libero normal oyuncu değişikliğine katılamaz | Listede libero olarak işaretlenen numara reddedilir |
+
+Değişiklik yapabilmek için o setin 6 başlangıç numarası girilmelidir. İlk değişiklikten sonra
+başlangıç dizilişi kilitlenir. Oyuncu listesi girildiyse yalnız listedeki numaralar kullanılabilir.
+
+### Kapsam dışı
+
+- Sakatlık veya diskalifiye nedeniyle istisnai değişiklik (15.7, 15.8)
+- Libero yer değiştirmelerinin sahada gösterimi
+- Mola ve ceza kartı takibi
+- Değişiklik talebinin zamanlamasına ilişkin kurallar
+
+## Derleme
+
+JDK 17 ve Android SDK (platform 35) gerekir. SDK yolu `ANDROID_HOME` veya `local.properties`
+içindeki `sdk.dir` ile verilir.
+
+```powershell
+.\gradlew.bat testDebugUnitTest assembleDebug
+```
+
+APK: `app/build/outputs/apk/debug/app-debug.apk` (debug imzalıdır, mağaza yayını için değildir).
