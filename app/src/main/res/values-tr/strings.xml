@@ -37,7 +37,7 @@
     <string name="ok">Tamam</string>
     <string name="back">Geri</string>
     <string name="sets_won">Set: %1$d</string>
-    <string name="serve_marker">● SERVİS</string>
+    <string name="serving">Servis kullanıyor</string>
     <string name="set_score">%1$d. set %2$d-%3$d</string>
     <string name="match_won">Maçı %1$s kazandı</string>
     <string name="set_won">%1$d. seti %2$s kazandı</string>

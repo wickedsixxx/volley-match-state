@@ -1,6 +1,7 @@
 package com.volleymatchstate.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import com.volleymatchstate.R
 import androidx.compose.ui.platform.LocalContext
 import com.volleymatchstate.domain.LiberoRules
@@ -62,6 +64,8 @@ private val WIDE_WIDTH = 600.dp
 
 /** Width one team needs to show its three buttons next to each other. */
 private val BUTTON_ROW_WIDTH = 390.dp
+
+private val SERVE_BORDER = 8.dp
 
 @Composable
 fun ScoreScreen(
@@ -302,12 +306,17 @@ private fun ScorePanel(
     modifier: Modifier,
 ) {
     val isServing = state.servingTeam == team
+    val serving = stringResource(R.string.serving)
+    val shape = RoundedCornerShape(16.dp)
     BoxWithConstraints(
         modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(shape)
             .background(team.color)
+            // The serving team is marked by a yellow frame around its panel.
+            .then(if (isServing) Modifier.border(SERVE_BORDER, ServeColor, shape) else Modifier)
             .clickable(enabled = !state.isSetFinished, onClick = onPoint)
-            .padding(8.dp),
+            .semantics { if (isServing) stateDescription = serving }
+            .padding(SERVE_BORDER + 2.dp),
     ) {
         // Converted from dp so that the layout also fits with large system fonts.
         val density = LocalDensity.current
@@ -347,13 +356,6 @@ private fun ScorePanel(
                 color = Color.White,
                 fontSize = size(small),
                 lineHeight = size(small * 1.2f),
-            )
-            Text(
-                if (isServing) stringResource(R.string.serve_marker) else " ",
-                color = ServeColor,
-                fontSize = size(small),
-                lineHeight = size(small * 1.2f),
-                fontWeight = FontWeight.Bold,
             )
         }
     }
