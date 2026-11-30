@@ -12,7 +12,7 @@ class MatchEngineTest {
     private fun MatchState.send(event: MatchEvent): MatchState =
         when (val result = MatchEngine.apply(this, event)) {
             is EventResult.Accepted -> result.state
-            is EventResult.Rejected -> throw AssertionError(result.violation.message)
+            is EventResult.Rejected -> throw AssertionError("${result.violation}")
         }
 
     private fun MatchState.violation(event: MatchEvent): RuleViolation =

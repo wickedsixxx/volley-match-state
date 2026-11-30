@@ -14,6 +14,8 @@ object SubstitutionRules {
         if (team.substitutionCount >= MAX_SUBSTITUTIONS_PER_SET) {
             return RuleViolation.SubstitutionLimitReached
         }
+        // The replaced player is off court, so the libero has to leave first.
+        if (team.libero?.slotIndex == slotIndex) return RuleViolation.LiberoCoversPosition
         checkPlayer(roster, incoming)?.let { return it }
 
         val slot = team.slots[slotIndex]

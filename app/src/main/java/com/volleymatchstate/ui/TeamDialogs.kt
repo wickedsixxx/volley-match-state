@@ -13,16 +13,21 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.volleymatchstate.R
+import androidx.compose.ui.platform.LocalContext
 import com.volleymatchstate.domain.COURT_SIZE
 import com.volleymatchstate.domain.CourtPlayer
 import com.volleymatchstate.domain.MAX_SUBSTITUTIONS_PER_SET
 import com.volleymatchstate.domain.MatchEvent
 import com.volleymatchstate.domain.MatchState
 import com.volleymatchstate.domain.Player
+import com.volleymatchstate.domain.PlayerPosition
 import com.volleymatchstate.domain.Rotation
 import com.volleymatchstate.domain.RotationSystem
 import com.volleymatchstate.domain.RuleViolation
@@ -34,7 +39,7 @@ import com.volleymatchstate.domain.TeamId
 fun LineupDialog(
     state: MatchState,
     team: TeamId,
-    onEvent: (MatchEvent) -> String?,
+    onEvent: (MatchEvent) -> RuleViolation?,
     onDismiss: () -> Unit,
 ) {
     val setState = state.teams[team]
@@ -45,12 +50,14 @@ fun LineupDialog(
     var numbers by rememberSaveable {
         mutableStateOf(List(COURT_SIZE) { setState.slots[it].starter?.toString() ?: "" })
     }
-    var error by rememberSaveable { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<RuleViolation?>(null) }
+    var isPartial by rememberSaveable { mutableStateOf(false) }
+    val positionLabels = PlayerPosition.entries.associateWith { it.label() }
 
     fun save() {
         val parsed = numbers.mapNotNull { it.toIntOrNull() }
         if (parsed.isNotEmpty() && parsed.size < COURT_SIZE) {
-            error = "6 numaranın tamamını girin veya hepsini boş bırakın."
+            isPartial = true
             return
         }
         error = onEvent(MatchEvent.Lineup(team, system, setterStart, parsed))
@@ -59,39 +66,39 @@ fun LineupDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("${state.config.team(team).name}: başlangıç dizilişi") },
+        title = {
+            Text(stringResource(R.string.lineup_title, state.config.team(team).name))
+        },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (isLocked) {
-                    Text(RuleViolation.LineupLocked.message)
+                    Text(RuleViolation.LineupLocked.message())
                     return@Column
                 }
                 ChoiceRow(RotationSystem.entries, system, { it.label }, { system = it })
-                Text("Set başında pasörün bölgesi (4-2'de 1. pasör)")
+                Text(stringResource(R.string.setter_zone_question))
                 ChoiceRow(
                     (1..COURT_SIZE).toList(),
                     setterStart,
                     { "$it" },
                     { setterStart = it },
                 )
-                Text(
-                    "Set başındaki forma numaraları. Skor takibi için boş bırakılabilir; " +
-                        "oyuncu değişikliği için 6 numara gerekir.",
-                )
+                Text(stringResource(R.string.lineup_hint))
                 numbers.forEachIndexed { index, value ->
                     val position = index + 1
                     val role = Rotation.roleAtStart(system, setterStart, position)
                     val update = { text: String ->
                         numbers = numbers.toMutableList().also { it[index] = text }
                         error = null
+                        isPartial = false
                     }
                     NumberField(
                         value,
                         update,
-                        "$position. bölge (${role.code})",
+                        stringResource(R.string.zone_with_role, position, role.code()),
                         Modifier.fillMaxWidth(),
                     )
                     val available = roster.selectable()
@@ -100,18 +107,24 @@ fun LineupDialog(
                         ChoiceRow(
                             available,
                             null,
-                            { it.chipLabel() },
+                            { it.chipLabel(positionLabels) },
                             { update(it.number.toString()) },
                         )
                     }
                 }
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                if (isPartial) {
+                    Text(
+                        stringResource(R.string.lineup_partial),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                error?.let { Text(it.message(), color = MaterialTheme.colorScheme.error) }
             }
         },
         confirmButton = {
-            if (!isLocked) TextButton(onClick = ::save) { Text("Kaydet") }
+            if (!isLocked) TextButton(onClick = ::save) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Kapat") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
     )
 }
 
@@ -119,7 +132,7 @@ fun LineupDialog(
 fun SubstitutionDialog(
     state: MatchState,
     team: TeamId,
-    onEvent: (MatchEvent) -> String?,
+    onEvent: (MatchEvent) -> RuleViolation?,
     onEditLineup: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -128,6 +141,7 @@ fun SubstitutionDialog(
     var slotIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var incoming by rememberSaveable { mutableStateOf("") }
 
+    val positionLabels = PlayerPosition.entries.associateWith { it.label() }
     val selected = slotIndex
     val number = incoming.toIntOrNull()
     // Checked while typing so that an illegal substitution cannot even be confirmed.
@@ -140,21 +154,23 @@ fun SubstitutionDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("${state.config.team(team).name}: oyuncu değişikliği") },
+        title = {
+            Text(stringResource(R.string.substitution_title, state.config.team(team).name))
+        },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (!setState.hasCompleteLineup) {
-                    Text(RuleViolation.LineupIncomplete.message)
+                    Text(RuleViolation.LineupIncomplete.message())
                     return@Column
                 }
                 if (isLimitReached) {
-                    Text(RuleViolation.SubstitutionLimitReached.message)
+                    Text(RuleViolation.SubstitutionLimitReached.message())
                     return@Column
                 }
-                Text("Oyundan çıkacak oyuncu")
+                Text(stringResource(R.string.player_going_out))
                 Rotation.court(setState).forEach { player ->
                     OutgoingRow(player, isSelected = player.slotIndex == selected) {
                         slotIndex = player.slotIndex
@@ -170,31 +186,35 @@ fun SubstitutionDialog(
 
                 val isReturn = setState.slots[selected].isSubstituteOnCourt
                 if (isReturn) {
-                    Text("Oyuna girecek: #$incoming (başlangıç oyuncusu geri dönüyor)")
+                    Text(stringResource(R.string.returning_starter, incoming))
                 } else {
                     val available = roster.selectable().filter {
                         SubstitutionRules.check(setState, roster, selected, it.number) == null
                     }
                     if (roster.isEmpty()) {
-                        NumberField(incoming, { incoming = it }, "Oyuna girecek forma no")
+                        NumberField(
+                            incoming,
+                            { incoming = it },
+                            stringResource(R.string.incoming_number),
+                        )
                     } else if (available.isEmpty()) {
-                        Text("Listede oyuna girebilecek yedek kalmadı.")
+                        Text(stringResource(R.string.no_substitute_left))
                     } else {
-                        Text("Oyuna girecek oyuncu")
+                        Text(stringResource(R.string.player_coming_in))
                         ChoiceRow(
                             available,
                             available.find { it.number == number },
-                            { it.chipLabel() },
+                            { it.chipLabel(positionLabels) },
                             { incoming = it.number.toString() },
                         )
                     }
                 }
-                violation?.let { Text(it.message, color = MaterialTheme.colorScheme.error) }
+                violation?.let { Text(it.message(), color = MaterialTheme.colorScheme.error) }
             }
         },
         confirmButton = {
             if (!setState.hasCompleteLineup) {
-                TextButton(onClick = onEditLineup) { Text("Dizilişi Gir") }
+                TextButton(onClick = onEditLineup) { Text(stringResource(R.string.enter_lineup)) }
             } else {
                 TextButton(
                     enabled = selected != null && number != null && violation == null,
@@ -202,10 +222,10 @@ fun SubstitutionDialog(
                         onEvent(MatchEvent.Substitution(team, selected!!, number!!))
                         onDismiss()
                     },
-                ) { Text("Değiştir") }
+                ) { Text(stringResource(R.string.substitute_action)) }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Kapat") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
     )
 }
 
@@ -213,14 +233,23 @@ fun SubstitutionDialog(
 private fun OutgoingRow(player: CourtPlayer, isSelected: Boolean, onSelect: () -> Unit) {
     val slot = player.slot
     val note = when {
-        slot.isClosed -> "değişiklik hakkı bitti"
-        slot.isSubstituteOnCourt -> "yedek, yalnız #${slot.starter} girebilir"
-        else -> "ilk altı"
+        player.isLibero -> stringResource(R.string.note_libero)
+        slot.isClosed -> stringResource(R.string.note_closed)
+        slot.isSubstituteOnCourt ->
+            stringResource(R.string.note_substitute, requireNotNull(slot.starter))
+        else -> stringResource(R.string.note_starter)
     }
     Row(Modifier.fillMaxWidth()) {
-        TextButton(onClick = onSelect, enabled = !slot.isClosed) {
+        TextButton(onClick = onSelect, enabled = !slot.isClosed && !player.isLibero) {
             val mark = if (isSelected) "● " else "○ "
-            Text("$mark#${slot.playerOnCourt} ${player.role.code}, ${player.courtPosition}. bölge ($note)")
+            val text = stringResource(
+                R.string.outgoing_row,
+                requireNotNull(slot.playerOnCourt),
+                player.role.code(),
+                player.courtPosition,
+                note,
+            )
+            Text(mark + text)
         }
     }
 }
@@ -228,5 +257,5 @@ private fun OutgoingRow(player: CourtPlayer, isSelected: Boolean, onSelect: () -
 private fun List<Player>.selectable(): List<Player> =
     filter { SubstitutionRules.checkPlayer(this, it.number) == null }
 
-private fun Player.chipLabel(): String =
-    if (position == null) "#$number" else "#$number ${position.label}"
+private fun Player.chipLabel(positionLabels: Map<PlayerPosition, String>): String =
+    position?.let { "#$number ${positionLabels.getValue(it)}" } ?: "#$number"

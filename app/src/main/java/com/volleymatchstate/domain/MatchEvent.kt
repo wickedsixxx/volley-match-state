@@ -14,6 +14,15 @@ sealed interface MatchEvent {
     @SerialName("substitution")
     data class Substitution(val team: TeamId, val slotIndex: Int, val incoming: Int) : MatchEvent
 
+    /** The libero replaces the back-row middle blocker. */
+    @Serializable
+    @SerialName("liberoIn")
+    data class LiberoIn(val team: TeamId, val number: Int? = null) : MatchEvent
+
+    @Serializable
+    @SerialName("liberoOut")
+    data class LiberoOut(val team: TeamId) : MatchEvent
+
     /** [starters] is empty (positions only) or holds six numbers for court positions 1..6. */
     @Serializable
     @SerialName("lineup")

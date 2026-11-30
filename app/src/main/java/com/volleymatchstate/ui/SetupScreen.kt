@@ -23,6 +23,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.volleymatchstate.R
+import androidx.compose.ui.platform.LocalContext
+import com.volleymatchstate.AppLanguage
 import com.volleymatchstate.domain.JERSEY_NUMBERS
 import com.volleymatchstate.domain.MatchConfig
 import com.volleymatchstate.domain.Player
@@ -36,8 +40,10 @@ import kotlinx.serialization.json.Json
 @Composable
 fun SetupScreen(
     initial: MatchConfig?,
-    onStart: (MatchConfig) -> Unit,
+    onStart: (match: MatchConfig, typed: MatchConfig) -> Unit,
     onHistory: () -> Unit,
+    language: AppLanguage,
+    onLanguage: (AppLanguage) -> Unit,
 ) {
     // Stored as JSON so that typed values survive leaving and re-creating the screen.
     var draftJson by rememberSaveable {
@@ -50,28 +56,37 @@ fun SetupScreen(
         draftJson = Json.encodeToString(config)
     }
 
+    val context = LocalContext.current
+
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Yeni Maç", style = MaterialTheme.typography.headlineMedium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.new_match),
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.headlineMedium,
+            )
+            ChoiceRow(AppLanguage.entries, language, { it.label }, onLanguage)
+        }
 
         TeamCard(TeamId.A, draft.teamA) { change(draft.copy(teamA = it)) }
         TeamCard(TeamId.B, draft.teamB) { change(draft.copy(teamB = it)) }
 
-        Text("Maç formatı")
+        Text(stringResource(R.string.match_format))
         ChoiceRow(
             options = listOf(3, 5),
             selected = draft.bestOf,
-            label = { "$it set üzerinden" },
+            label = { context.getString(R.string.best_of, it) },
             onSelect = { change(draft.copy(bestOf = it)) },
         )
 
-        Text("İlk servis")
+        Text(stringResource(R.string.first_serve))
         ChoiceRow(
             options = TeamId.entries,
             selected = draft.firstServer,
-            label = { draft.team(it).name.ifBlank { defaultName(it) } },
+            label = { draft.team(it).name.ifBlank { context.getString(it.defaultNameRes) } },
             onSelect = { change(draft.copy(firstServer = it)) },
         )
 
@@ -79,24 +94,24 @@ fun SetupScreen(
             onClick = {
                 onStart(
                     draft.copy(
-                        teamA = draft.teamA.named(TeamId.A),
-                        teamB = draft.teamB.named(TeamId.B),
+                        teamA = draft.teamA.named(context.getString(R.string.team_a)),
+                        teamB = draft.teamB.named(context.getString(R.string.team_b)),
                     ),
+                    // Without default names, so that those follow a later language change.
+                    draft,
                 )
             },
             modifier = Modifier.fillMaxWidth(),
-        ) { Text("Maçı Başlat") }
+        ) { Text(stringResource(R.string.start_match)) }
 
         OutlinedButton(onClick = onHistory, modifier = Modifier.fillMaxWidth()) {
-            Text("Kayıtlı Sonuçlar")
+            Text(stringResource(R.string.saved_results))
         }
     }
 }
 
-private fun defaultName(id: TeamId): String = if (id == TeamId.A) "Takım A" else "Takım B"
-
-private fun TeamSetup.named(id: TeamId): TeamSetup =
-    copy(name = name.trim().ifEmpty { defaultName(id) })
+private fun TeamSetup.named(fallback: String): TeamSetup =
+    copy(name = name.trim().ifEmpty { fallback })
 
 @Composable
 private fun TeamCard(id: TeamId, team: TeamSetup, onChange: (TeamSetup) -> Unit) {
@@ -104,51 +119,59 @@ private fun TeamCard(id: TeamId, team: TeamSetup, onChange: (TeamSetup) -> Unit)
     var position by rememberSaveable { mutableStateOf<PlayerPosition?>(null) }
     var showRoster by rememberSaveable { mutableStateOf(false) }
 
+    val context = LocalContext.current
+    val positionLabels = PlayerPosition.entries.associateWith { it.label() }
+
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = team.name,
                 onValueChange = { onChange(team.copy(name = it.take(30))) },
-                label = { Text("${defaultName(id)} adı", color = id.color) },
+                label = {
+                    val teamName = stringResource(id.defaultNameRes)
+                    Text(stringResource(R.string.team_name_label, teamName), color = id.color)
+                },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             ChoiceRow(
                 options = RotationSystem.entries,
                 selected = team.system,
-                label = { "${it.label} sistemi" },
+                label = { context.getString(R.string.system_option, it.label) },
                 onSelect = { onChange(team.copy(system = it)) },
             )
             TextButton(onClick = { showRoster = !showRoster }) {
-                val action = if (showRoster) "gizle" else "göster"
-                Text("Oyuncu listesi (isteğe bağlı): ${team.roster.size} oyuncu, $action")
+                val text = if (showRoster) R.string.roster_hide else R.string.roster_show
+                Text(stringResource(text, team.roster.size))
             }
             if (!showRoster) return@Column
 
             team.roster.forEach { player ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "#${player.number}  ${player.position?.label ?: "Pozisyon yok"}",
-                        Modifier.weight(1f),
-                    )
+                    val position = positionLabels[player.position]
+                        ?: stringResource(R.string.no_position)
+                    Text("#${player.number}  $position", Modifier.weight(1f))
                     TextButton(onClick = { onChange(team.copy(roster = team.roster - player)) }) {
-                        Text("Sil")
+                        Text(stringResource(R.string.delete))
                     }
                 }
             }
 
-            NumberField(number, { number = it }, "Forma no")
+            NumberField(number, { number = it }, stringResource(R.string.jersey_number))
             ChoiceRow(
                 options = PlayerPosition.entries,
                 selected = position,
-                label = { it.label },
+                label = { positionLabels.getValue(it) },
                 // Selecting the same chip again clears the position.
                 onSelect = { position = if (position == it) null else it },
             )
             val parsed = number.toIntOrNull()
             val isDuplicate = team.roster.any { it.number == parsed }
             if (isDuplicate) {
-                Text("Bu numara listede var.", color = MaterialTheme.colorScheme.error)
+                Text(
+                    stringResource(R.string.duplicate_in_roster),
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
             OutlinedButton(
                 enabled = parsed != null && parsed in JERSEY_NUMBERS && !isDuplicate,
@@ -158,7 +181,7 @@ private fun TeamCard(id: TeamId, team: TeamSetup, onChange: (TeamSetup) -> Unit)
                     number = ""
                     position = null
                 },
-            ) { Text("Oyuncu Ekle") }
+            ) { Text(stringResource(R.string.add_player)) }
         }
     }
 }

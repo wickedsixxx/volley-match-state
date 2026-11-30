@@ -1,16 +1,17 @@
 package com.volleymatchstate.domain
 
-enum class CourtRole(val code: String) {
-    SETTER("P"),
-    SETTER_1("P1"),
-    SETTER_2("P2"),
-    OUTSIDE_1("S1"),
-    OUTSIDE_2("S2"),
-    MIDDLE_1("O1"),
-    MIDDLE_2("O2"),
-    OPPOSITE("PÇ");
+enum class CourtRole {
+    SETTER,
+    SETTER_1,
+    SETTER_2,
+    OUTSIDE_1,
+    OUTSIDE_2,
+    MIDDLE_1,
+    MIDDLE_2,
+    OPPOSITE;
 
     val isSetter: Boolean get() = this == SETTER || this == SETTER_1 || this == SETTER_2
+    val isMiddle: Boolean get() = this == MIDDLE_1 || this == MIDDLE_2
 }
 
 data class CourtPlayer(
@@ -18,8 +19,13 @@ data class CourtPlayer(
     val slotIndex: Int,
     val role: CourtRole,
     val slot: LineupSlot,
+    val libero: LiberoOnCourt? = null,
 ) {
     val isFrontRow: Boolean get() = courtPosition in 2..4
+    val isLibero: Boolean get() = libero != null
+
+    /** Jersey number of whoever is physically on court, if known. */
+    val number: Int? get() = if (libero != null) libero.number else slot.playerOnCourt
 }
 
 object Rotation {
@@ -54,6 +60,7 @@ object Rotation {
             slotIndex = index,
             role = roleAtStart(team.system, team.setterStart, index + 1),
             slot = team.slots[index],
+            libero = team.libero?.takeIf { it.slotIndex == index },
         )
     }
 }

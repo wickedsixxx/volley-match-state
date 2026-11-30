@@ -15,6 +15,7 @@ import com.volleymatchstate.domain.MatchConfig
 import com.volleymatchstate.domain.MatchEngine
 import com.volleymatchstate.domain.MatchEvent
 import com.volleymatchstate.domain.MatchState
+import com.volleymatchstate.domain.RuleViolation
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val storage = Storage(application)
@@ -25,18 +26,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     var matchState by mutableStateOf(replay(data.ongoing))
         private set
 
-    fun startMatch(config: MatchConfig) {
+    /** [typed] is the setup as entered; it prefills the next setup screen. */
+    fun startMatch(config: MatchConfig, typed: MatchConfig) {
         val match = OngoingMatch(id = System.currentTimeMillis(), config = config)
         matchState = replay(match)
-        persist(data.copy(ongoing = match, lastConfig = config))
+        persist(data.copy(ongoing = match, lastConfig = typed))
     }
 
-    /** Applies the event; returns the rule message if it is not allowed. */
-    fun send(event: MatchEvent): String? {
+    /** Applies the event; returns the violated rule if it is not allowed. */
+    fun send(event: MatchEvent): RuleViolation? {
         val match = data.ongoing ?: return null
         val state = matchState ?: return null
         return when (val result = MatchEngine.apply(state, event)) {
-            is EventResult.Rejected -> result.violation.message
+            is EventResult.Rejected -> result.violation
             is EventResult.Accepted -> {
                 if (result.state != state) {
                     matchState = result.state

@@ -18,6 +18,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.volleymatchstate.R
 import androidx.compose.ui.unit.sp
 import com.volleymatchstate.domain.CourtPlayer
 import com.volleymatchstate.domain.MatchState
@@ -25,6 +27,7 @@ import com.volleymatchstate.domain.Rotation
 import com.volleymatchstate.domain.TeamId
 
 private val courtColor = Color(0xFFD9822B)
+private val liberoColor = Color(0xFF2E7D32)
 
 // Court positions per column, top to bottom, as seen from the side line.
 private val leftBackRow = listOf(5, 6, 1)
@@ -82,24 +85,29 @@ private fun PlayerCell(
         player.role.isSetter -> Color.White
         else -> Color.Transparent
     }
-    val number = player.slot.playerOnCourt
-    val substituteMark = if (player.slot.isSubstituteOnCourt) " ⇄" else ""
+    val number = player.number
+    val isSubstitute = !player.isLibero && player.slot.isSubstituteOnCourt
+    val substituteMark = if (isSubstitute) " ⇄" else ""
+    val roleCode =
+        if (player.isLibero) stringResource(R.string.role_libero) else player.role.code()
+    val background = if (player.isLibero) liberoColor else teamId.color
 
     Column(
-        modifier.background(teamId.color, shape).border(3.dp, borderColor, shape),
+        modifier.background(background, shape).border(3.dp, borderColor, shape),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = if (number != null) "$number" else player.role.code,
+            text = if (number != null) "$number" else roleCode,
             color = Color.White,
             fontSize = 18.sp,
             lineHeight = 20.sp,
             fontWeight = FontWeight.Bold,
         )
-        val role = if (number != null) "${player.role.code} · " else ""
+        val role = if (number != null) "$roleCode · " else ""
+        val zone = stringResource(R.string.zone, player.courtPosition)
         Text(
-            text = "$role${player.courtPosition}. bölge$substituteMark",
+            text = "$role$zone$substituteMark",
             color = Color.White,
             fontSize = 10.sp,
             lineHeight = 12.sp,

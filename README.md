@@ -12,6 +12,18 @@ Android için voleybol skorboard uygulaması (Kotlin, Jetpack Compose, Android 7
   Karar setinde 8. sayıda saha değişir.
 - Set sonuçları cihazda saklanır. Yarım kalan maç uygulama yeniden açılınca devam eder.
 - İsteğe bağlı oyuncu listesi (forma no ve pozisyon).
+- İsteğe bağlı libero: **Libero girişi** arka hattaki orta oyuncuyla liberoyu değiştirir.
+- Türkçe ve İngilizce arayüz (kurulum ekranındaki TR / EN).
+
+## Libero
+
+Düğme kullanılmazsa takım iki orta oyuncuyla oynar. Libero değişimi oyuncu değişikliği sayılmaz.
+
+- Libero ön hatta döndüğünde veya servis atması gerekeceğinde otomatik çıkar.
+- Servis atacak orta oyuncunun yerine giremez.
+- Elle yapılan iki libero değişimi arasında bir ralli oynanmalıdır.
+- Libero sahadayken yerine girdiği oyuncu için oyuncu değişikliği yapılamaz.
+- Listede libero varsa onun numarası kullanılır (birden fazlaysa seçilir); yoksa "L" gösterilir.
 
 ## Oyuncu değişikliği kuralları
 
@@ -28,7 +40,6 @@ başlangıç dizilişi kilitlenir. Oyuncu listesi girildiyse yalnız listedeki n
 ### Kapsam dışı
 
 - Sakatlık veya diskalifiye nedeniyle istisnai değişiklik (15.7, 15.8)
-- Libero yer değiştirmelerinin sahada gösterimi
 - Mola ve ceza kartı takibi
 - Değişiklik talebinin zamanlamasına ilişkin kurallar
 

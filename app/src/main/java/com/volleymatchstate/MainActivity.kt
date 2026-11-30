@@ -1,5 +1,6 @@
 package com.volleymatchstate
 
+import android.content.Context
 import android.graphics.Color
 import android.os.Bundle
 import android.view.WindowManager
@@ -26,6 +27,10 @@ import com.volleymatchstate.ui.ScoreScreen
 import com.volleymatchstate.ui.SetupScreen
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // The app is always dark, so the system bar icons must always be light.
@@ -41,6 +46,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun changeLanguage(language: AppLanguage) {
+        if (language == AppLanguage.current(this)) return
+        AppLanguage.store(this, language)
+        recreate()
     }
 
     @androidx.compose.runtime.Composable
@@ -71,6 +82,8 @@ class MainActivity : ComponentActivity() {
                 initial = viewModel.data.lastConfig,
                 onStart = viewModel::startMatch,
                 onHistory = { showHistory = true },
+                language = AppLanguage.current(this),
+                onLanguage = ::changeLanguage,
             )
         }
     }

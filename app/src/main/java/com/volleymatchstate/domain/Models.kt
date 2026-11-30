@@ -20,12 +20,12 @@ enum class RotationSystem(val label: String) {
 }
 
 @Serializable
-enum class PlayerPosition(val label: String) {
-    SETTER("Pasör"),
-    OUTSIDE("Smaçör"),
-    MIDDLE("Orta oyuncu"),
-    OPPOSITE("Pasör çaprazı"),
-    LIBERO("Libero"),
+enum class PlayerPosition {
+    SETTER,
+    OUTSIDE,
+    MIDDLE,
+    OPPOSITE,
+    LIBERO,
 }
 
 @Serializable
@@ -76,6 +76,9 @@ data class LineupSlot(
     val isClosed: Boolean get() = starterReturned
 }
 
+/** A libero standing in for the player of [slotIndex]; [number] is null without a roster. */
+data class LiberoOnCourt(val slotIndex: Int, val number: Int? = null)
+
 data class TeamSetState(
     val system: RotationSystem,
     /** Court position (1..6) of the (first) setter in the starting line-up. */
@@ -84,6 +87,9 @@ data class TeamSetState(
     val slots: List<LineupSlot> = List(COURT_SIZE) { LineupSlot() },
     val rotations: Int = 0,
     val substitutionCount: Int = 0,
+    val libero: LiberoOnCourt? = null,
+    /** Rallies played in the set when the scorer last brought the libero in or out. */
+    val liberoReplacedAtRally: Int? = null,
 ) {
     val hasCompleteLineup: Boolean get() = slots.all { it.starter != null }
 }
@@ -104,6 +110,7 @@ data class MatchState(
     val isSetFinished: Boolean = false,
     val courtSwitchedInDecidingSet: Boolean = false,
 ) {
+    val ralliesPlayed: Int get() = points.a + points.b
     val rightTeam: TeamId get() = leftTeam.opponent
     val isDecidingSet: Boolean get() = setNumber == config.bestOf
     val targetPoints: Int get() = if (isDecidingSet) 15 else 25

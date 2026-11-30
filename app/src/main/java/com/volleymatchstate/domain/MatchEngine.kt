@@ -41,7 +41,9 @@ object MatchEngine {
             )
         }
         return when (event) {
-            is MatchEvent.Point -> accepted(point(state, event.team))
+            is MatchEvent.Point -> accepted(removeIllegalLiberos(point(state, event.team)))
+            is MatchEvent.LiberoIn -> liberoIn(state, event)
+            is MatchEvent.LiberoOut -> liberoOut(state, event.team)
             is MatchEvent.Substitution -> substitution(state, event)
             is MatchEvent.Lineup -> lineup(state, event)
             is MatchEvent.FirstServer -> firstServer(state, event.team)
@@ -107,6 +109,7 @@ object MatchEngine {
             system = event.system,
             setterStart = event.setterStart,
             slots = List(COURT_SIZE) { LineupSlot(starter = starters.getOrNull(it)) },
+            libero = null,
         )
         return accepted(state.copy(teams = state.teams.with(event.team, updated)))
     }
@@ -114,7 +117,9 @@ object MatchEngine {
     /** Only possible before the first rally of a set. */
     private fun firstServer(state: MatchState, team: TeamId): EventResult {
         if (state.points.a + state.points.b > 0) return accepted(state)
-        return accepted(state.copy(firstServerOfSet = team, servingTeam = team))
+        return accepted(
+            removeIllegalLiberos(state.copy(firstServerOfSet = team, servingTeam = team)),
+        )
     }
 
     private fun nextSet(state: MatchState): EventResult {
@@ -137,6 +142,42 @@ object MatchEngine {
             ),
         )
     }
+
+    private fun liberoIn(state: MatchState, event: MatchEvent.LiberoIn): EventResult {
+        LiberoRules.checkEntry(state, event.team, event.number)?.let { return rejected(it) }
+        val team = state.teams[event.team]
+        val slotIndex = LiberoRules.backRowMiddle(team).slotIndex
+        val updated = team.copy(
+            libero = LiberoOnCourt(slotIndex, event.number),
+            liberoReplacedAtRally = state.ralliesPlayed,
+        )
+        return accepted(withTeam(state, event.team, updated))
+    }
+
+    private fun liberoOut(state: MatchState, id: TeamId): EventResult {
+        LiberoRules.checkExit(state, id)?.let { return rejected(it) }
+        val updated = state.teams[id].copy(
+            libero = null,
+            liberoReplacedAtRally = state.ralliesPlayed,
+        )
+        return accepted(withTeam(state, id, updated))
+    }
+
+    /** Sends off a libero who has rotated to the front row or would have to serve. */
+    private fun removeIllegalLiberos(state: MatchState): MatchState =
+        TeamId.entries.fold(state) { current, id ->
+            val team = current.teams[id]
+            val libero = team.libero ?: return@fold current
+            val position = Rotation.courtPositionOf(libero.slotIndex, team.rotations)
+            if (LiberoRules.isAllowedAt(position, isServing = current.servingTeam == id)) {
+                current
+            } else {
+                withTeam(current, id, team.copy(libero = null))
+            }
+        }
+
+    private fun withTeam(state: MatchState, id: TeamId, team: TeamSetState): MatchState =
+        state.copy(teams = state.teams.with(id, team))
 
     private fun accepted(state: MatchState): EventResult = EventResult.Accepted(state)
 

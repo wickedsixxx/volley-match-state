@@ -21,6 +21,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.volleymatchstate.R
+import androidx.compose.ui.platform.LocalConfiguration
 import com.volleymatchstate.data.MatchRecord
 import java.text.DateFormat
 import java.util.Date
@@ -32,13 +35,13 @@ fun HistoryScreen(records: List<MatchRecord>, onDelete: (Long) -> Unit, onBack: 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Kayıtlı Sonuçlar",
+                stringResource(R.string.saved_results),
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.headlineSmall,
             )
-            TextButton(onClick = onBack) { Text("Geri") }
+            TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
         }
-        if (records.isEmpty()) Text("Henüz tamamlanan set yok.")
+        if (records.isEmpty()) Text(stringResource(R.string.no_records))
 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(records, key = { it.id }) { record ->
@@ -50,12 +53,12 @@ fun HistoryScreen(records: List<MatchRecord>, onDelete: (Long) -> Unit, onBack: 
     pendingDelete?.let { id ->
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text("Kayıt silinsin mi?") },
+            title = { Text(stringResource(R.string.delete_record_title)) },
             confirmButton = {
-                TextButton(onClick = { onDelete(id); pendingDelete = null }) { Text("Sil") }
+                TextButton(onClick = { onDelete(id); pendingDelete = null }) { Text(stringResource(R.string.delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) { Text("Vazgeç") }
+                TextButton(onClick = { pendingDelete = null }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -65,7 +68,8 @@ fun HistoryScreen(records: List<MatchRecord>, onDelete: (Long) -> Unit, onBack: 
 private fun RecordCard(record: MatchRecord, onDelete: () -> Unit) {
     val setsA = record.sets.count { it.pointsA > it.pointsB }
     val setsB = record.sets.size - setsA
-    val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+    val locale = LocalConfiguration.current.locales[0]
+    val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale)
         .format(Date(record.id))
 
     Card(Modifier.fillMaxWidth()) {
@@ -75,12 +79,13 @@ private fun RecordCard(record: MatchRecord, onDelete: () -> Unit) {
                 style = MaterialTheme.typography.titleMedium,
             )
             record.sets.forEachIndexed { index, set ->
-                Text("${index + 1}. set: ${set.pointsA} - ${set.pointsB}")
+                Text(stringResource(R.string.record_set, index + 1, set.pointsA, set.pointsB))
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                val status = if (record.isFinished) "" else " · tamamlanmadı"
+                val status =
+                    if (record.isFinished) "" else " · " + stringResource(R.string.unfinished)
                 Text("$date$status", Modifier.weight(1f))
-                TextButton(onClick = onDelete) { Text("Sil") }
+                TextButton(onClick = onDelete) { Text(stringResource(R.string.delete)) }
             }
         }
     }
