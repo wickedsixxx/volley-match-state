@@ -48,6 +48,12 @@ data class MatchConfig(
     val setsToWin: Int get() = bestOf / 2 + 1
 
     fun team(id: TeamId): TeamSetup = if (id == TeamId.A) teamA else teamB
+
+    /** Replaces blank team names. */
+    fun withDefaultNames(nameA: String, nameB: String): MatchConfig = copy(
+        teamA = teamA.copy(name = teamA.name.trim().ifEmpty { nameA }),
+        teamB = teamB.copy(name = teamB.name.trim().ifEmpty { nameB }),
+    )
 }
 
 /** Values for both teams, addressed by [TeamId]. */

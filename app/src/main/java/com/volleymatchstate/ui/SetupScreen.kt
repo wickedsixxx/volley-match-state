@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -26,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.volleymatchstate.R
 import androidx.compose.ui.platform.LocalContext
-import com.volleymatchstate.AppLanguage
 import com.volleymatchstate.domain.JERSEY_NUMBERS
 import com.volleymatchstate.domain.MatchConfig
 import com.volleymatchstate.domain.Player
@@ -41,9 +41,8 @@ import kotlinx.serialization.json.Json
 fun SetupScreen(
     initial: MatchConfig?,
     onStart: (match: MatchConfig, typed: MatchConfig) -> Unit,
-    onHistory: () -> Unit,
-    language: AppLanguage,
-    onLanguage: (AppLanguage) -> Unit,
+    hasOngoingMatch: Boolean,
+    onBack: () -> Unit,
 ) {
     // Stored as JSON so that typed values survive leaving and re-creating the screen.
     var draftJson by rememberSaveable {
@@ -57,6 +56,16 @@ fun SetupScreen(
     }
 
     val context = LocalContext.current
+    var confirmReplace by rememberSaveable { mutableStateOf(false) }
+
+    fun start() {
+        val match = draft.withDefaultNames(
+            context.getString(R.string.team_a),
+            context.getString(R.string.team_b),
+        )
+        // The draft has no default names, so those follow a later language change.
+        onStart(match, draft)
+    }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -68,7 +77,7 @@ fun SetupScreen(
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.headlineMedium,
             )
-            ChoiceRow(AppLanguage.entries, language, { it.label }, onLanguage)
+            TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
         }
 
         TeamCard(TeamId.A, draft.teamA) { change(draft.copy(teamA = it)) }
@@ -91,27 +100,29 @@ fun SetupScreen(
         )
 
         Button(
-            onClick = {
-                onStart(
-                    draft.copy(
-                        teamA = draft.teamA.named(context.getString(R.string.team_a)),
-                        teamB = draft.teamB.named(context.getString(R.string.team_b)),
-                    ),
-                    // Without default names, so that those follow a later language change.
-                    draft,
-                )
-            },
+            onClick = { if (hasOngoingMatch) confirmReplace = true else start() },
             modifier = Modifier.fillMaxWidth(),
         ) { Text(stringResource(R.string.start_match)) }
+    }
 
-        OutlinedButton(onClick = onHistory, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.saved_results))
-        }
+    if (confirmReplace) {
+        AlertDialog(
+            onDismissRequest = { confirmReplace = false },
+            title = { Text(stringResource(R.string.replace_match_title)) },
+            text = { Text(stringResource(R.string.replace_match_text)) },
+            confirmButton = {
+                TextButton(onClick = { confirmReplace = false; start() }) {
+                    Text(stringResource(R.string.start_match))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmReplace = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
     }
 }
-
-private fun TeamSetup.named(fallback: String): TeamSetup =
-    copy(name = name.trim().ifEmpty { fallback })
 
 @Composable
 private fun TeamCard(id: TeamId, team: TeamSetup, onChange: (TeamSetup) -> Unit) {

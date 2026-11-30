@@ -13,7 +13,10 @@ Android için voleybol skorboard uygulaması (Kotlin, Jetpack Compose, Android 7
 - Set sonuçları cihazda saklanır. Yarım kalan maç uygulama yeniden açılınca devam eder.
 - İsteğe bağlı oyuncu listesi (forma no ve pozisyon).
 - İsteğe bağlı libero: **Libero girişi** arka hattaki orta oyuncuyla liberoyu değiştirir.
-- Türkçe ve İngilizce arayüz (kurulum ekranındaki TR / EN).
+- Açılış ekranı ve ana menü: Skorboard, Yeni Maç, Kayıtlı Sonuçlar, Ayarlar.
+- Telefon ve tablet ekranına uyan skorboard (dikey ve yatay).
+- Türkçe ve İngilizce arayüz (**Ayarlar > Dil**).
+- **Ayarlar**: dil, ekranın açık kalması ve oyuncu değişikliği kurallarının açıklaması.
 
 ## Libero
 

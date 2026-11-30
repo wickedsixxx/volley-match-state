@@ -2,15 +2,16 @@ package com.volleymatchstate
 
 import android.content.Context
 import android.content.res.Configuration
+import androidx.annotation.StringRes
 import java.util.Locale
 
 private const val PREFERENCES = "settings"
 private const val KEY = "language"
 
 /** Languages offered in the app. To add one, add an entry and a values-xx/strings.xml. */
-enum class AppLanguage(val tag: String, val label: String) {
-    TURKISH("tr", "TR"),
-    ENGLISH("en", "EN");
+enum class AppLanguage(val tag: String, @StringRes val labelRes: Int) {
+    TURKISH("tr", R.string.language_turkish),
+    ENGLISH("en", R.string.language_english);
 
     companion object {
         /** The stored choice, otherwise the device language with English as fallback. */

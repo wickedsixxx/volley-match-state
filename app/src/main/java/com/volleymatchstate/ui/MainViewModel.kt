@@ -16,6 +16,7 @@ import com.volleymatchstate.domain.MatchEngine
 import com.volleymatchstate.domain.MatchEvent
 import com.volleymatchstate.domain.MatchState
 import com.volleymatchstate.domain.RuleViolation
+import com.volleymatchstate.domain.TeamSetup
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val storage = Storage(application)
@@ -31,6 +32,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val match = OngoingMatch(id = System.currentTimeMillis(), config = config)
         matchState = replay(match)
         persist(data.copy(ongoing = match, lastConfig = typed))
+    }
+
+    /** Keeps a match in progress; otherwise starts one with the previous setup. */
+    fun openScoreboard(nameA: String, nameB: String) {
+        if (matchState != null) return
+        val typed = data.lastConfig ?: MatchConfig(TeamSetup(""), TeamSetup(""))
+        startMatch(typed.withDefaultNames(nameA, nameB), typed)
     }
 
     /** Applies the event; returns the violated rule if it is not allowed. */
