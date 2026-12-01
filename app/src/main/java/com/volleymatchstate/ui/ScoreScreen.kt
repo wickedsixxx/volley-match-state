@@ -1,7 +1,6 @@
 package com.volleymatchstate.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -65,7 +64,8 @@ private val WIDE_WIDTH = 600.dp
 /** Width one team needs to show its three buttons next to each other. */
 private val BUTTON_ROW_WIDTH = 390.dp
 
-private val SERVE_BORDER = 8.dp
+private val SERVE_BORDER = 10.dp
+private val PANEL_CORNER = 16.dp
 
 @Composable
 fun ScoreScreen(
@@ -307,13 +307,13 @@ private fun ScorePanel(
 ) {
     val isServing = state.servingTeam == team
     val serving = stringResource(R.string.serving)
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(PANEL_CORNER)
     BoxWithConstraints(
         modifier
             .clip(shape)
             .background(team.color)
-            // The serving team is marked by a yellow frame around its panel.
-            .then(if (isServing) Modifier.border(SERVE_BORDER, ServeColor, shape) else Modifier)
+            // The serving team is marked by a volleyball-patterned frame.
+            .then(if (isServing) Modifier.swirlBorder(SERVE_BORDER, PANEL_CORNER) else Modifier)
             .clickable(enabled = !state.isSetFinished, onClick = onPoint)
             .semantics { if (isServing) stateDescription = serving }
             .padding(SERVE_BORDER + 2.dp),
